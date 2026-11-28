@@ -1,6 +1,6 @@
 # Gradle / ForgeGradle
 .gradle/
-build/
+/build/
 out/
 
 # Dev client/server runtime data (test worlds, logs, configs)

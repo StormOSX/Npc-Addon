@@ -1,5 +1,6 @@
 package dev.storm.npcaddon.client;
 
+import dev.storm.npcaddon.build.Designs;
 import dev.storm.npcaddon.network.BuildActionPacket;
 import dev.storm.npcaddon.network.BuildActionPacket.Action;
 import dev.storm.npcaddon.network.BuildMenuPacket;
@@ -16,7 +17,7 @@ import java.util.List;
 /** The Build tab: pick a design and a squad to preview it; stop, send builders to, or remove earlier jobs. */
 public class BuildScreen extends Screen {
     private static final int PW = 420;
-    private static final int PH = 232;
+    private static final int PH = 246;
     private static final int ROWS = 11;
     private static final int ROW_H = 14;
     private static final int JOB_ROWS = 4;
@@ -42,6 +43,7 @@ public class BuildScreen extends Screen {
     private String design = "barricade";
     private EditBox squad;
     private EditBox radius;
+    private EditBox instruction;
     private boolean suggested;
 
     public BuildScreen() {
@@ -72,11 +74,20 @@ public class BuildScreen extends Screen {
         radius.setFilter(s -> s.matches("\\d{0,2}"));
         addRenderableWidget(radius);
 
+        String words = instruction == null ? "" : instruction.getValue();
+        instruction = new EditBox(font, colA, by + 197, PW - 16, 16, Component.literal("What to build"));
+        instruction.setMaxLength(BuildActionPacket.MAX_TEXT);
+        instruction.setHint(Component.literal("Describe what to build, e.g. a hasty barricade of broken carts"));
+        instruction.setValue(words);
+        instruction.visible = design.equals(Designs.DESCRIBE.id());
+        addRenderableWidget(instruction);
+
         addRenderableWidget(new FlatButton(colB, by + 40, w, 20, "Preview", new ItemStack(Items.BRICKS), 0x3F8F3F,
             "Place the design with the command wand, then sneak + right-click to build it", () -> {
                 String name = squad.getValue().trim();
                 if (name.isEmpty()) return;
-                Net.CHANNEL.sendToServer(new BuildActionPacket(Action.PREVIEW, design, name, campRadius()));
+                Net.CHANNEL.sendToServer(new BuildActionPacket(Action.PREVIEW, design, name, campRadius(),
+                    instruction.visible ? instruction.getValue() : ""));
                 minecraft.setScreen(null);
             }));
 
@@ -102,13 +113,14 @@ public class BuildScreen extends Screen {
 
     private void act(Action action) {
         if (job != 0) {
-            Net.CHANNEL.sendToServer(new BuildActionPacket(action, "", squad.getValue().trim(), job));
+            Net.CHANNEL.sendToServer(new BuildActionPacket(action, "", squad.getValue().trim(), job, ""));
         }
     }
 
     @Override
     public void tick() {
         super.tick();
+        instruction.visible = design.equals(Designs.DESCRIBE.id());
         BuildMenuPacket menu = ClientBuild.menu();
         if (menu.jobs().stream().noneMatch(j -> j.id() == job)) {
             job = menu.jobs().isEmpty() ? 0 : menu.jobs().get(menu.jobs().size() - 1).id();

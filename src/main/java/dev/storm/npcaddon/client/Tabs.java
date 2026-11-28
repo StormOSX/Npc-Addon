@@ -14,7 +14,7 @@ final class Tabs {
     static final int BUILD = 5;
 
     /** Height of the tallest screen. All screens share its top edge, so the tabs stay put when switching. */
-    private static final int TALLEST = 242;
+    private static final int TALLEST = 246;
 
     private Tabs() {}
 

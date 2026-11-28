@@ -208,7 +208,7 @@ Decisions:
   CustomNPCs animation. Verified in game.
 
 ## Builder NPCs (chosen 2026-11-28 for v1.0.0, the first full release; written, testing started)
-- User decisions: templates and a generator (no language model); designs from schematic files and built-in
+- User decisions: templates and a generator (language model added later, see below); designs from schematic files and built-in
   barricades; paid in gold; a builder recruit type (untyped NPCs build too); any squad owner may order, but not inside
   other factions' territory; only free space is filled, with removal that restores what was there; generated street
   barricades, straight walls and camp fortifications.
@@ -221,7 +221,11 @@ Decisions:
 - First test (2026-11-28): a builder was hired, a stone wall (53 blocks) was ordered and finished, no addon errors in
   the log. Previews of the barricade and the lighthouse schematic were opened and not built. Not yet confirmed by
   the user; the rest of the checklist (cost, stop, remove, send, territory, reload, built-ins, camp) is open.
-- Later possibilities: save your own build, language model, supply chests, archers manning the gaps.
+- 2026-11-28, language model added at the user's request (untested against the real API): operators only, model
+  returns a shapes plan, default `claude-opus-5-5` (config). `build/Architect` (direct HTTPS, chosen by the user:
+  the official Java library cannot be bundled, 60 MB and its Kotlin reflection breaks when relocated),
+  `build/AreaPlan`. Request handling checked against a local fake of the API. Under discussion: OpenRouter.
+- Later possibilities: save your own build, supply chests, archers manning the gaps.
 
 ## Ideas pool (2026-11-28, not started, none committed)
 Ambush stance was considered and dropped at the user's request.
