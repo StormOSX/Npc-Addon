@@ -207,7 +207,7 @@ Decisions:
   that cuts projectile damage to the covered front rank by 90%; `client/ClientShields` registers the pose as a
   CustomNPCs animation. Verified in game.
 
-## Builder NPCs (chosen 2026-11-28 for v1.0.0, the first full release; written, untested)
+## Builder NPCs (chosen 2026-11-28 for v1.0.0, the first full release; written, testing started)
 - User decisions: templates and a generator (no language model); designs from schematic files and built-in
   barricades; paid in gold; a builder recruit type (untyped NPCs build too); any squad owner may order, but not inside
   other factions' territory; only free space is filled, with removal that restores what was there; generated street
@@ -218,6 +218,9 @@ Decisions:
   schematics are loaded with CustomNPCs' `SchematicController`. Net protocol "16".
 - Preview is placed with the command wand: right-click places, Ctrl + right-click turns or re-rolls, sneak +
   right-click builds, left-click cancels.
+- First test (2026-11-28): a builder was hired, a stone wall (53 blocks) was ordered and finished, no addon errors in
+  the log. Previews of the barricade and the lighthouse schematic were opened and not built. Not yet confirmed by
+  the user; the rest of the checklist (cost, stop, remove, send, territory, reload, built-ins, camp) is open.
 - Later possibilities: save your own build, language model, supply chests, archers manning the gaps.
 
 ## Ideas pool (2026-11-28, not started, none committed)
