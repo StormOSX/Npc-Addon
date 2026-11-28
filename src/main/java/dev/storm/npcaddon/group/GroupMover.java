@@ -129,6 +129,7 @@ public final class GroupMover {
 
     /** With hold=true the NPC stands at the target afterwards and returns there if pulled away (defend). */
     public static void moveTo(EntityNPCInterface npc, Vec3 target, boolean hold) {
+        Builders.end(npc);
         Guard.end(npc);
         ShieldWall.end(npc);
         Retreat.end(npc);
@@ -195,6 +196,7 @@ public final class GroupMover {
      */
     public static void areaAttack(EntityNPCInterface npc, Vec3 center, double radius, Vec3 slot) {
         if (!(npc.level() instanceof ServerLevel level)) return;
+        Builders.end(npc);
         Guard.end(npc);
         ShieldWall.end(npc);
         Retreat.end(npc);
@@ -252,6 +254,7 @@ public final class GroupMover {
     /** Follow the leader continuously (own slot around them) until cancel(). */
     public static void follow(EntityNPCInterface npc, Entity leader, int slotIndex) {
         if (!(npc.level() instanceof ServerLevel level)) return;
+        Builders.end(npc);
         Guard.end(npc);
         ShieldWall.end(npc);
         Retreat.end(npc);
@@ -324,6 +327,7 @@ public final class GroupMover {
 
     /** Orders the NPC to attack and keeps it attacking even when the target is beyond its normal aggro range. */
     public static void attack(EntityNPCInterface npc, LivingEntity target) {
+        Builders.end(npc);
         Guard.end(npc);
         ShieldWall.end(npc);
         Retreat.end(npc);
@@ -382,6 +386,7 @@ public final class GroupMover {
         if (crew != null) return crew;
         if (ATTACKS.containsKey(npc.getUUID())) return "Attacking";
         if (AREAS.containsKey(npc.getUUID())) return "Area";
+        if (Builders.isBuilding(npc)) return "Building";
         if (ShieldWall.isBraced(npc)) return "Braced";
         if (Guard.isGuarding(npc)) return "Guarding";
         Task t = TASKS.get(npc.getUUID());
@@ -412,6 +417,8 @@ public final class GroupMover {
             if (f.leader != null) out.putUUID("faceLeader", f.leader);
             else out.putFloat("yaw", f.yaw);
         }
+        int job = Builders.jobOf(npc);
+        if (job != 0) out.putInt("build", job);
         if (npc.getPersistentData().contains(ShieldWall.TAG)) {
             out.put("wall", npc.getPersistentData().getCompound(ShieldWall.TAG).copy());
         }
@@ -431,6 +438,7 @@ public final class GroupMover {
 
     /** Stops an active move, follow or attack and restores the NPC's AI flags without touching its home. */
     public static void cancel(EntityNPCInterface npc) {
+        Builders.end(npc);
         Guard.end(npc);
         ShieldWall.end(npc);
         npc.getPersistentData().remove(POSTED);

@@ -73,7 +73,7 @@ public final class Guard {
     private static boolean free(EntityNPCInterface npc, GroupData data) {
         if (isGuarding(npc) || npc.getTarget() != null || npc.isInteracting()) return false;
         if (GroupMover.hasOrder(npc) || ShieldWall.isAssigned(npc)) return false;
-        if (Retreat.isRetreating(npc) || SiegeCrew.isCrew(npc) || Mounts.isMounting(npc)
+        if (Builders.isBuilding(npc) || Retreat.isRetreating(npc) || SiegeCrew.isCrew(npc) || Mounts.isMounting(npc)
                 || Reinforcements.isMarching(npc) || Departures.isLeaving(npc)) return false;
         UUID id = npc.getUUID();
         if (data.isMedic(id)) return false;

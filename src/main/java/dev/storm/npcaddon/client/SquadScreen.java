@@ -322,6 +322,7 @@ public class SquadScreen extends Screen {
             case "Defending", "Holding", "Braced", "Guarding" -> 0xFF6FA8F0;
             case "Patrolling" -> 0xFFE0B04B;
             case "Moving", "Marching" -> 0xFF8FD6C8;
+            case "Building" -> 0xFFD0A878;
             case "Unloaded" -> 0xFF707070;
             default -> 0xFFB0B8C4;
         };

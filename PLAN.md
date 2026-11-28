@@ -207,20 +207,18 @@ Decisions:
   that cuts projectile damage to the covered front rank by 90%; `client/ClientShields` registers the pose as a
   CustomNPCs animation. Verified in game.
 
-## Next features (planned, not in this round)
-
-### Builder NPCs
-- A squad builds what it is ordered to: select an area with the wand (two corners), set the facing, choose a design.
-  Example: barricade a city street. Each NPC takes a section, walks there and places blocks one at a time.
-- First stage: templates (build once, save, rotate to the facing, tile across the width, follow the ground) with a
-  ghost preview to approve before work starts.
-- Second stage: a rule-based generator (wall to wall, solid side to the threat, material palette, random variation,
-  firing gaps and a passage for friends).
-- Possible extensions: a language model that decides what to build (needs an API key, costs money per request);
-  materials from a supply chest; builders as a paid recruit type; repair and removal; archers take the firing gaps.
-- Needed: permissions and an undo for anything that places blocks. Risks: NPCs reaching each spot, boxing
-  themselves in, tall builds (pathfinding plans no scaffolding). CustomNPCs has a builder job and schematics
-  (`JobBuilder`, `Blueprint`) to look at first.
+## Builder NPCs (chosen 2026-11-28 for v1.0.0, the first full release; written, untested)
+- User decisions: templates and a generator (no language model); designs from schematic files and built-in
+  barricades; paid in gold; a builder recruit type (untyped NPCs build too); any squad owner may order, but not inside
+  other factions' territory; only free space is filled, with removal that restores what was there; generated street
+  barricades, straight walls and camp fortifications.
+- My choices to confirm: builder price 6 gold; 1 gold per 20 blocks (config); valuable blocks barred for
+  non-operators; block entity contents never copied; builders work from the ground.
+- `build/` (`Designs`, `BuildData`, `BuildOrders`), `group/Builders`, `client/BuildScreen`, `client/ClientBuild`;
+  schematics are loaded with CustomNPCs' `SchematicController`. Net protocol "16".
+- Preview is placed with the command wand: right-click places, Ctrl + right-click turns or re-rolls, sneak +
+  right-click builds, left-click cancels.
+- Later possibilities: save your own build, language model, supply chests, archers manning the gaps.
 
 ## Ideas pool (2026-11-28, not started, none committed)
 Ambush stance was considered and dropped at the user's request.

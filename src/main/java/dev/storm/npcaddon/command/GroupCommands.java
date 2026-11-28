@@ -6,6 +6,7 @@ import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import dev.storm.npcaddon.aw.AwRelations;
 import dev.storm.npcaddon.aw.AwSiege;
+import dev.storm.npcaddon.group.Builders;
 import dev.storm.npcaddon.group.Formation;
 import dev.storm.npcaddon.group.GroupData;
 import dev.storm.npcaddon.group.ShieldWall;
@@ -267,6 +268,7 @@ final class GroupCommands {
         int removed = 0;
         for (EntityNPCInterface n : nearby(s, radius)) {
             if (d.removeMember(name, n.getUUID())) {
+                Builders.end(n);
                 Guard.end(n);
                 ShieldWall.end(n);
                 Retreat.end(n);
@@ -299,6 +301,7 @@ final class GroupCommands {
             for (UUID id : new ArrayList<>(data(s).members(name))) {
                 EntityNPCInterface n = find(s, id);
                 if (n != null) {
+                    Builders.end(n);
                     Guard.end(n);
                     ShieldWall.end(n);
                     Retreat.end(n);

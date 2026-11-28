@@ -1,5 +1,6 @@
 package dev.storm.npcaddon.group;
 
+import dev.storm.npcaddon.build.BuildOrders;
 import dev.storm.npcaddon.item.WandItem;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
@@ -65,6 +66,10 @@ public final class WandController {
 
     public static void click(ServerPlayer p, boolean right, boolean ctrl, boolean alt) {
         if (!holdingWand(p)) return;
+        if (BuildOrders.active(p)) {
+            BuildOrders.click(p, right, ctrl);
+            return;
+        }
         GroupData data = GroupData.get(p.server.overworld());
 
         WandAim.Aim aim = WandAim.of(p, 1.0F);

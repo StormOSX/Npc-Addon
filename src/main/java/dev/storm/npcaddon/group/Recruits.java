@@ -77,6 +77,11 @@ public final class Recruits {
         return t == null || t == RecruitType.ENGINEER;
     }
 
+    public static boolean canBuild(EntityNPCInterface npc) {
+        RecruitType t = type(npc);
+        return t == null || t == RecruitType.BUILDER;
+    }
+
     /** Whether the player may give the squad orders: operators, its owner, or members of its faction. */
     public static boolean canUse(ServerPlayer p, String squad) {
         return manages(p, squad) || isFactionSquad(p, squad);
@@ -118,7 +123,7 @@ public final class Recruits {
         return null;
     }
 
-    private static int gold(ServerPlayer p) {
+    public static int gold(ServerPlayer p) {
         Inventory inv = p.getInventory();
         int n = 0;
         for (int i = 0; i < inv.getContainerSize(); i++) {

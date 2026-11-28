@@ -109,6 +109,20 @@ public final class Territory {
         return -1;
     }
 
+    /** Whether the spot lies in a claim that keeps this player's builders out: another faction's. */
+    public static boolean forbids(ServerLevel level, java.util.UUID player, net.minecraft.core.BlockPos pos) {
+        MinecraftServer server = level.getServer();
+        int own = Membership.factionOf(server, player);
+        String dim = level.dimension().location().toString();
+        for (TerritoryData.Claim c : TerritoryData.get(server).claims()) {
+            if (c.faction == NO_FACTION || c.faction == own || c.owner.equals(player) || !c.dim.equals(dim)) continue;
+            double dx = pos.getX() - c.pos.getX();
+            double dz = pos.getZ() - c.pos.getZ();
+            if (dx * dx + dz * dz <= (double) c.radius * c.radius) return true;
+        }
+        return false;
+    }
+
     /** Operators manage every claim, players their own. */
     public static boolean manages(ServerPlayer p, TerritoryData.Claim c) {
         return p.hasPermissions(2) || p.getUUID().equals(c.owner);

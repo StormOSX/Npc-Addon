@@ -8,7 +8,7 @@ import net.minecraftforge.network.simple.SimpleChannel;
 import java.util.Optional;
 
 public final class Net {
-    private static final String PROTOCOL = "15";
+    private static final String PROTOCOL = "16";
     public static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(
         new ResourceLocation("npcaddon", "main"), () -> PROTOCOL, PROTOCOL::equals, PROTOCOL::equals);
 
@@ -61,6 +61,15 @@ public final class Net {
             Optional.of(NetworkDirection.PLAY_TO_SERVER));
         CHANNEL.registerMessage(15, ShieldPosePacket.class,
             ShieldPosePacket::encode, ShieldPosePacket::decode, ShieldPosePacket::handle,
+            Optional.of(NetworkDirection.PLAY_TO_CLIENT));
+        CHANNEL.registerMessage(16, BuildActionPacket.class,
+            BuildActionPacket::encode, BuildActionPacket::decode, BuildActionPacket::handle,
+            Optional.of(NetworkDirection.PLAY_TO_SERVER));
+        CHANNEL.registerMessage(17, BuildMenuPacket.class,
+            BuildMenuPacket::encode, BuildMenuPacket::decode, BuildMenuPacket::handle,
+            Optional.of(NetworkDirection.PLAY_TO_CLIENT));
+        CHANNEL.registerMessage(18, BuildPreviewPacket.class,
+            BuildPreviewPacket::encode, BuildPreviewPacket::decode, BuildPreviewPacket::handle,
             Optional.of(NetworkDirection.PLAY_TO_CLIENT));
     }
 }

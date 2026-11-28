@@ -187,6 +187,7 @@ public final class Retreat {
         } else if (state.contains("hold")) {
             GroupMover.moveTo(npc, vec(state, "spot"), state.getBoolean("hold"));
         }
+        if (state.contains("build")) Builders.begin(npc, state.getInt("build"));
         if (state.contains("wall")) {
             CompoundTag wall = state.getCompound("wall");
             if (!state.contains("hold")) GroupMover.moveTo(npc, vec(wall, "spot"), true);

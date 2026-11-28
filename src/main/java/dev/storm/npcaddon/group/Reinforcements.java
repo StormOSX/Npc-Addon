@@ -216,7 +216,7 @@ public final class Reinforcements {
         List<RecruitCatalog.Entry> fallback = byType.getOrDefault(RecruitType.MELEE, List.of());
         if (fallback.isEmpty()) {
             fallback = byType.values().stream().flatMap(List::stream)
-                .filter(e -> e.type() != RecruitType.ENGINEER).toList();
+                .filter(e -> e.type() != RecruitType.ENGINEER && e.type() != RecruitType.BUILDER).toList();
         }
         boolean siege = AwSiege.createMobile(level) != null;
         List<RecruitCatalog.Entry> out = new ArrayList<>();
