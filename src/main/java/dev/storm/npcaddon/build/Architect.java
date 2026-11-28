@@ -26,13 +26,31 @@ import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
 
 /**
- * Asks a Claude model to design a structure, over the Messages API (plain HTTPS: the official Java library cannot be
- * bundled into a mod). The model answers with a list of shapes (boxes of one block each) in the coordinates of the
+ * Asks a language model to design a structure, over plain HTTPS: either Claude through Anthropic's Messages API (the
+ * official Java library cannot be bundled into a mod) or any model on OpenRouter. The model answers with a list of shapes (boxes of one block each) in the coordinates of the
  * chosen area, which {@link AreaPlan} turns into blocks. Only the instruction and the shape of the ground are sent: no
  * player names or other details. Requests run off the server thread. Nothing here depends on Minecraft.
  */
 final class Architect {
-    static final URI ENDPOINT = URI.create("https://api.anthropic.com/v1/messages");
+    /** Who is asked: where, and which settings and environment variable hold the key. */
+    enum Service {
+        ANTHROPIC("https://api.anthropic.com/v1/messages", "ANTHROPIC_API_KEY", "llm.apiKey", "llm.model"),
+        OPENROUTER("https://openrouter.ai/api/v1/chat/completions", "OPENROUTER_API_KEY", "llm.openRouterApiKey",
+            "llm.openRouterModel");
+
+        final URI endpoint;
+        private final String variable;
+        private final String keySetting;
+        private final String modelSetting;
+
+        Service(String endpoint, String variable, String keySetting, String modelSetting) {
+            this.endpoint = URI.create(endpoint);
+            this.variable = variable;
+            this.keySetting = keySetting;
+            this.modelSetting = modelSetting;
+        }
+    }
+
     private static final String API_VERSION = "2026-10-21";
     private static final String FALLBACK_BETA = "server-side-fallback-2026-07-01";
     private static final int MAX_TOKENS = 32000;
@@ -83,14 +101,15 @@ final class Architect {
 
     private Architect() {}
 
-    /** @param key the API key; empty to use the ANTHROPIC_API_KEY environment variable */
-    static CompletableFuture<Reply> ask(String key, String model, String request) {
-        String use = key.isBlank() ? System.getenv("ANTHROPIC_API_KEY") : key.strip();
+    /** @param key the API key; empty to use the service's environment variable */
+    static CompletableFuture<Reply> ask(Service service, String key, String model, String request) {
+        String use = key.isBlank() ? System.getenv(service.variable) : key.strip();
         if (use == null || use.isBlank()) {
             return CompletableFuture.completedFuture(
-                Reply.failed("No API key: set llm.apiKey in config/npcaddon-common.toml"));
+                Reply.failed("No API key: set " + service.keySetting + " in config/npcaddon-common.toml"));
         }
-        return CompletableFuture.supplyAsync(() -> call(ENDPOINT, use, model.strip(), request), WORKER);
+        return CompletableFuture.supplyAsync(
+            () -> call(service, service.endpoint, use, model.strip(), request), WORKER);
     }
 
     /** Whether the model accepts the automatic retry on another model when it declines a request. */
@@ -99,27 +118,36 @@ final class Architect {
             || model.startsWith("claude-fable-5-");
     }
 
-    static Reply call(URI endpoint, String key, String model, String request) {
+    static Reply call(Service service, URI endpoint, String key, String model, String request) {
+        boolean claude = service == Service.ANTHROPIC;
         try {
             HttpRequest.Builder http = HttpRequest.newBuilder(endpoint)
                 .timeout(LIMIT)
                 .header("content-type", "application/json")
-                .header("x-api-key", key)
-                .header("anthropic-version", API_VERSION)
-                .POST(HttpRequest.BodyPublishers.ofString(body(model, request), StandardCharsets.UTF_8));
-            if (hasFallback(model)) http.header("anthropic-beta", FALLBACK_BETA);
+                .POST(HttpRequest.BodyPublishers.ofString(
+                    claude ? body(model, request) : openRouterBody(model, request), StandardCharsets.UTF_8));
+            if (claude) {
+                http.header("x-api-key", key).header("anthropic-version", API_VERSION);
+                if (hasFallback(model)) http.header("anthropic-beta", FALLBACK_BETA);
+            } else {
+                http.header("authorization", "Bearer " + key);
+            }
             HttpClient client = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(30)).build();
             HttpResponse<String> response = send(client, http.build());
             int status = response.statusCode();
-            if (status == 200) return read(response.body());
+            if (status == 200) return claude ? read(response.body()) : readOpenRouter(response.body());
             LOGGER.warn("Design request failed with status {}: {}", status, clip(response.body()));
             return Reply.failed(switch (status) {
-                case 401 -> "The API key was not accepted: check llm.apiKey in config/npcaddon-common.toml";
-                case 402, 403 -> "The API account may not make this request (billing or permissions; see the log)";
-                case 404 -> "Unknown model '" + model + "': check llm.model in the config";
+                case 401 -> "The API key was not accepted: check " + service.keySetting
+                    + " in config/npcaddon-common.toml";
+                case 402 -> "The API account is out of credit";
+                case 403 -> "The request was refused (permissions, spending limit or moderation; see the log)";
+                case 404 -> "Unknown model '" + model + "': check " + service.modelSetting + " in the config";
                 case 429 -> "The API rate limit was reached: try again shortly";
+                case 503 -> "No provider can serve '" + model + "' right now: try again or choose another model";
                 default -> status >= 500 ? "The API is having trouble (error " + status + "): try again shortly"
-                    : "The API rejected the request (error " + status + "; details in the log)";
+                    : "The API rejected the request (error " + status + "; check " + service.modelSetting
+                        + " and the log)";
             });
         } catch (IOException e) {
             LOGGER.warn("Design request could not reach the API", e);
@@ -202,7 +230,8 @@ final class Architect {
             "additionalProperties", false);
     }
 
-    private static String body(String model, String request) {
+    /** What an answer has to look like. */
+    private static JsonObject schema() {
         JsonObject shape = new JsonObject();
         shape.add("block", object("type", "string"));
         for (String name : new String[]{"u1", "y1", "v1", "u2", "y2", "v2"}) {
@@ -210,15 +239,77 @@ final class Architect {
         }
         shape.add("hollow", object("type", "boolean"));
         shape.add("followGround", object("type", "boolean"));
-        JsonObject schema = strict(object("summary", object("type", "string"),
+        return strict(object("summary", object("type", "string"),
             "shapes", object("type", "array", "items", strict(shape))));
+    }
 
+    private static String body(String model, String request) {
         JsonObject body = object("model", model, "max_tokens", MAX_TOKENS, "stream", true, "system", SYSTEM,
             "messages", array(object("role", "user", "content", request)),
             "output_config", object("effort", "medium",
-                "format", object("type", "json_schema", "schema", schema)));
+                "format", object("type", "json_schema", "schema", schema())));
         if (hasFallback(model)) body.addProperty("fallbacks", "default");
         return new Gson().toJson(body);
+    }
+
+    private static String openRouterBody(String model, String request) {
+        JsonObject body = object("model", model, "max_tokens", MAX_TOKENS,
+            "messages", array(object("role", "system", "content", SYSTEM),
+                object("role", "user", "content", request)),
+            "response_format", object("type", "json_schema",
+                "json_schema", object("name", "design", "strict", true, "schema", schema())),
+            // Only providers that can hold the model to that format.
+            "provider", object("require_parameters", true));
+        return new Gson().toJson(body);
+    }
+
+    /** Reads an OpenRouter answer, which can report an error even though the request itself succeeded. */
+    static Reply readOpenRouter(String response) {
+        try {
+            JsonObject answer = JsonParser.parseString(response.strip()).getAsJsonObject();
+            JsonArray choices = answer.getAsJsonArray("choices");
+            if (answer.has("error") || choices == null || choices.isEmpty()) {
+                LOGGER.warn("OpenRouter reported an error: {}", clip(response));
+                return Reply.failed("The model's provider failed (details in the log): try again");
+            }
+            JsonObject choice = choices.get(0).getAsJsonObject();
+            JsonObject message = choice.getAsJsonObject("message");
+            String stop = string(choice, "finish_reason");
+            if (stop.equals("content_filter") || !string(message, "refusal").isEmpty()) {
+                return Reply.failed("The model declined that request");
+            }
+            if (stop.equals("length")) return Reply.failed("The design was too long: ask for something smaller");
+            String text = string(message, "content").strip();
+            if (stop.equals("error") || choice.has("error") || text.isEmpty()) {
+                LOGGER.warn("OpenRouter sent no full answer: {}", clip(response));
+                return Reply.failed("The model sent no full design: try again");
+            }
+            JsonObject usage = answer.getAsJsonObject("usage");
+            long in = usage == null ? 0 : usage.get("prompt_tokens").getAsLong();
+            long out = usage == null ? 0 : usage.get("completion_tokens").getAsLong();
+            return design(text, in, out);
+        } catch (JsonParseException | IllegalStateException | NullPointerException | ClassCastException
+                 | NumberFormatException | UnsupportedOperationException e) {
+            LOGGER.warn("Could not read the model's answer: {}", clip(response), e);
+            return Reply.failed("The answer could not be read (details in the log): try again");
+        }
+    }
+
+    /** The design in the model's text; throws the exceptions the readers catch. */
+    private static Reply design(String text, long in, long out) {
+        // Some models wrap the JSON in a code block despite the format.
+        int from = text.indexOf('{');
+        int to = text.lastIndexOf('}');
+        JsonObject answer = JsonParser.parseString(from >= 0 && to > from ? text.substring(from, to + 1) : text)
+            .getAsJsonObject();
+        List<Shape> shapes = new ArrayList<>();
+        for (JsonElement element : answer.getAsJsonArray("shapes")) {
+            JsonObject s = element.getAsJsonObject();
+            shapes.add(new Shape(string(s, "block"), number(s, "u1"), number(s, "y1"), number(s, "v1"),
+                number(s, "u2"), number(s, "y2"), number(s, "v2"), s.get("hollow").getAsBoolean(),
+                s.get("followGround").getAsBoolean()));
+        }
+        return new Reply(new Design(string(answer, "summary"), shapes), null, in, out);
     }
 
     /** Puts the answer together from the event stream. */
@@ -262,16 +353,7 @@ final class Architect {
             if (stop.equals("refusal")) return Reply.failed("The model declined that request");
             if (stop.equals("max_tokens")) return Reply.failed("The design was too long: ask for something smaller");
             if (!stop.equals("end_turn") || text.length() == 0) return Reply.failed("The model sent no full design");
-
-            JsonObject answer = JsonParser.parseString(text.toString()).getAsJsonObject();
-            List<Shape> shapes = new ArrayList<>();
-            for (JsonElement element : answer.getAsJsonArray("shapes")) {
-                JsonObject s = element.getAsJsonObject();
-                shapes.add(new Shape(string(s, "block"), number(s, "u1"), number(s, "y1"), number(s, "v1"),
-                    number(s, "u2"), number(s, "y2"), number(s, "v2"), s.get("hollow").getAsBoolean(),
-                    s.get("followGround").getAsBoolean()));
-            }
-            return new Reply(new Design(string(answer, "summary"), shapes), null, in, out);
+            return design(text.toString(), in, out);
         } catch (JsonParseException | IllegalStateException | NullPointerException | ClassCastException
                  | NumberFormatException | UnsupportedOperationException e) {
             LOGGER.warn("Could not read the model's answer", e);

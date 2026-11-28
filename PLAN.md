@@ -224,7 +224,9 @@ Decisions:
 - 2026-11-28, language model added at the user's request (untested against the real API): operators only, model
   returns a shapes plan, default `claude-opus-5-5` (config). `build/Architect` (direct HTTPS, chosen by the user:
   the official Java library cannot be bundled, 60 MB and its Kotlin reflection breaks when relocated),
-  `build/AreaPlan`. Request handling checked against a local fake of the API. Under discussion: OpenRouter.
+  `build/AreaPlan`. Request handling checked against a local fake of the API.
+- 2026-11-28: OpenRouter added beside Claude at the user's request (`llm.provider`), default model
+  `google/gemini-3.8-flash`. Also untested against the real service.
 - Later possibilities: save your own build, supply chests, archers manning the gaps.
 
 ## Ideas pool (2026-11-28, not started, none committed)

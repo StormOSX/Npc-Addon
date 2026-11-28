@@ -270,6 +270,15 @@ public final class BuildOrders {
         p.displayClientMessage(Component.literal(text), true);
     }
 
+    /** Asks whichever service the config names. */
+    private static java.util.concurrent.CompletableFuture<Architect.Reply> design(String request) {
+        if (Config.LLM_PROVIDER.get().equals("openrouter")) {
+            return Architect.ask(Architect.Service.OPENROUTER, Config.LLM_OPENROUTER_KEY.get(),
+                Config.LLM_OPENROUTER_MODEL.get(), request);
+        }
+        return Architect.ask(Architect.Service.ANTHROPIC, Config.LLM_API_KEY.get(), Config.LLM_MODEL.get(), request);
+    }
+
     /** Sends the area and the instruction to the language model; the preview appears when it answers. */
     private static void ask(ServerPlayer p, Session s) {
         if (!p.hasPermissions(2)) return;
@@ -285,7 +294,7 @@ public final class BuildOrders {
             + " area; this can take a minute");
         var server = p.server;
         UUID id = p.getUUID();
-        Architect.ask(Config.LLM_API_KEY.get(), Config.LLM_MODEL.get(), area.describe(s.instruction)).thenAccept(reply -> server.execute(() -> {
+        design(area.describe(s.instruction)).thenAccept(reply -> server.execute(() -> {
             ServerPlayer player = server.getPlayerList().getPlayer(id);
             // Cancelled, moved or replaced meanwhile.
             if (player == null || SESSIONS.get(id) != s || s.waiting != request) return;
