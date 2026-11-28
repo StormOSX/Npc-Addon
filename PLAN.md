@@ -226,7 +226,11 @@ Decisions:
   the official Java library cannot be bundled, 60 MB and its Kotlin reflection breaks when relocated),
   `build/AreaPlan`. Request handling checked against a local fake of the API.
 - 2026-11-28: OpenRouter added beside Claude at the user's request (`llm.provider`), default model
-  `google/gemini-3.8-flash`. Also untested against the real service.
+  `google/gemini-3.8-flash`.
+- Verified by the user with OpenRouter (2026-11-28): described designs previewed, one of 194 blocks built and
+  finished. Three requests used 893-1115 tokens in and 11087-27465 out (cap 32000). Claude directly: still untried.
+  Rest of the builder checklist (cost, stop, remove, send, territory, reload, built-ins, camp, schematics) not
+  confirmed.
 - Later possibilities: save your own build, supply chests, archers manning the gaps.
 
 ## Ideas pool (2026-11-28, not started, none committed)
