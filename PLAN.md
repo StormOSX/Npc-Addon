@@ -231,6 +231,8 @@ Decisions:
   finished. Three requests used 893-1115 tokens in and 11087-27465 out (cap 32000). Claude directly: still untried.
   Rest of the builder checklist (cost, stop, remove, send, territory, reload, built-ins, camp, schematics) not
   confirmed.
+- 2026-11-30: the user tried `deepseek/deepseek-v4.1-flash` (own config): one 6 x 19 design previewed after about
+  two minutes (821 tokens in, 22772 out), not built. The built-in default is still Gemini.
 - Later possibilities: save your own build, supply chests, archers manning the gaps.
 
 ## Ideas pool (2026-11-28, not started, none committed)
